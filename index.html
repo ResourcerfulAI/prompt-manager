@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resourceful AI Prompt Manager - Enterprise Prompt Versioning</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #0f0f0f;
+            --border-primary: #2a2a2a;
+            --border-secondary: #3a3a3a;
+            --text-primary: #ffffff;
+            --text-secondary: #e0e0e0;
+            --text-tertiary: #888;
+            --accent-primary: #ffffff;
+            --accent-success: #4ade80;
+            --accent-warning: #fbbf24;
+            --accent-error: #ef4444;
+            --accent-info: #60a5fa;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-primary);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-text {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .logo-sub {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-left: 8px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* Layout */
+        .container {
+            display: flex;
+            height: calc(100vh - 57px);
+        }
+
+        .sidebar {
+            width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-primary);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .content-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-primary);
+            background: var(--bg-secondary);
+        }
+
+        .content-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        /* Buttons */
+        button {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-primary);
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        .btn-icon {
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-danger {
+            background: var(--accent-error);
+            color: white;
+        }
+
+        .btn-success {
+            background: var(--accent-success);
+            color: white;
+        }
+
+        /* Form Elements */
+        input[type="text"],
+        input[type="search"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--border-secondary);
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            border-bottom: 1px solid var(--border-primary);
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            background: transparent;
+            color: var(--text-tertiary);
+            padding: 12px 20px;
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--accent-primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Prompt List */
+        .prompt-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .prompt-item {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: 6px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .prompt-item:hover {
+            border-color: var(--border-secondary);
+        }
+
+        .prompt-item.active {
+            border-color: var(--accent-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .prompt-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 8px;
+        }
+
+        .prompt-item-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .prompt-item-meta {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            display: flex;
+            gap: 12px;
+        }
+
+        /* Version History */
+        .version-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .version-item {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: 6px;
+            padding: 16px;
+        }
+
+        .version-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .version-id {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: var(--text-tertiary);
+        }
+
+        .version-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-prod {
+            background: var(--accent-success);
+            color: white;
+        }
+
+        .badge-staging {
+            background: var(--accent-warning);
+            color: var(--bg-primary);
+        }
+
+        .badge-dev {
+            background: var(--accent-info);
+            color: white;
+        }
+
+        .version-meta {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            margin-bottom: 12px;
+        }
+
+        .version-message {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .version-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Diff Viewer */
+        .diff-viewer {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: 6px;
+            padding: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .diff-line-added {
+            background: rgba(74, 222, 128, 0.1);
+            color: var(--accent-success);
+        }
+
+        .diff-line-removed {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--accent-error);
+        }
+
+        /* Test Cases */
+        .test-case {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .test-case-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .test-status {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .test-pass {
+            background: var(--accent-success);
+        }
+
+        .test-fail {
+            background: var(--accent-error);
+        }
+
+        .test-pending {
+            background: var(--text-tertiary);
+        }
+
+        /* Metrics */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: 6px;
+            padding: 16px;
+        }
+
+        .metric-label {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .metric-change {
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .metric-up {
+            color: var(--accent-success);
+        }
+
+        .metric-down {
+            color: var(--accent-error);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: 8px;
+            padding: 24px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .modal-close {
+            background: transparent;
+            color: var(--text-tertiary);
+            padding: 4px;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        /* Activity Feed */
+        .activity-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .activity-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: 6px;
+        }
+
+        .activity-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .activity-time {
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        /* Search */
+        .search-box {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-tertiary);
+        }
+
+        input[type="search"] {
+            padding-left: 36px;
+        }
+
+        /* Status Indicators */
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-live {
+            background: rgba(74, 222, 128, 0.2);
+            color: var(--accent-success);
+        }
+
+        .status-testing {
+            background: rgba(251, 191, 36, 0.2);
+            color: var(--accent-warning);
+        }
+
+        .status-draft {
+            background: rgba(136, 136, 136, 0.2);
+            color: var(--text-tertiary);
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-tertiary);
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        td {
+            padding: 12px;
+            font-size: 14px;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        /* Code Block */
+        .code-block {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: 6px;
+            padding: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            margin-bottom: 16px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-tertiary);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-text {
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            display: flex;
+            gap: 12px;
+            align-items: start;
+        }
+
+        .alert-info {
+            background: rgba(96, 165, 250, 0.1);
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            color: var(--accent-info);
+        }
+
+        .alert-success {
+            background: rgba(74, 222, 128, 0.1);
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            color: var(--accent-success);
+        }
+
+        .alert-warning {
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            color: var(--accent-warning);
+        }
+
+        /* Toggle */
+        .toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background: var(--border-primary);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .toggle-switch.active {
+            background: var(--accent-success);
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.2s;
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(20px);
+        }
+
+        /* Charts Placeholder */
+        .chart-container {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-primary);
+            border-radius: 6px;
+            padding: 20px;
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-tertiary);
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">
+            <div class="logo-text">
+                Resourceful AI
+                <span class="logo-sub">Prompt Manager</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn-secondary btn-small">Docs</button>
+            <button class="btn-secondary btn-small">Settings</button>
+            <button class="btn-small" onclick="showModal('createPrompt')">+ New Prompt</button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="search" id="promptSearch" placeholder="Search prompts..." onkeyup="filterPrompts()">
+                </div>
+            </div>
+            <div class="sidebar-content">
+                <div class="prompt-list" id="promptList">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="content-header">
+                <h1 id="promptTitle" style="font-size: 24px; font-weight: 600; color: var(--text-primary);">Select a prompt</h1>
+            </div>
+            <div class="content-body" id="mainContent">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📝</div>
+                    <div class="empty-state-title">No prompt selected</div>
+                    <div class="empty-state-text">Create a new prompt or select one from the sidebar</div>
+                    <button onclick="showModal('createPrompt')">Create Your First Prompt</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Prompt Modal -->
+    <div class="modal" id="createPromptModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Create New Prompt</h2>
+                <button class="modal-close" onclick="closeModal('createPrompt')">×</button>
+            </div>
+            <div class="form-group">
+                <label>Prompt Name *</label>
+                <input type="text" id="newPromptName" placeholder="e.g., Sales Email Generator">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <input type="text" id="newPromptDesc" placeholder="Brief description of what this prompt does">
+            </div>
+            <div class="form-group">
+                <label>Initial Prompt Content *</label>
+                <textarea id="newPromptContent" placeholder="Enter your prompt here..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Environment</label>
+                <select id="newPromptEnv">
+                    <option value="dev">Development</option>
+                    <option value="staging">Staging</option>
+                    <option value="prod">Production</option>
+                </select>
+            </div>
+            <button onclick="createPrompt()">Create Prompt</button>
+        </div>
+    </div>
+
+    <!-- Commit Modal -->
+    <div class="modal" id="commitModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Commit Changes</h2>
+                <button class="modal-close" onclick="closeModal('commit')">×</button>
+            </div>
+            <div class="form-group">
+                <label>Commit Message *</label>
+                <textarea id="commitMessage" placeholder="Describe what changed in this version..." style="min-height: 80px;"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Author</label>
+                <input type="text" id="commitAuthor" value="Current User" readonly>
+            </div>
+            <button onclick="commitChanges()">Commit Changes</button>
+        </div>
+    </div>
+
+    <!-- Test Case Modal -->
+    <div class="modal" id="testCaseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Add Test Case</h2>
+                <button class="modal-close" onclick="closeModal('testCase')">×</button>
+            </div>
+            <div class="form-group">
+                <label>Test Name *</label>
+                <input type="text" id="testName" placeholder="e.g., Sales email for tech startup">
+            </div>
+            <div class="form-group">
+                <label>Input Variables</label>
+                <textarea id="testInput" placeholder='{"company": "TechCorp", "product": "AI Tool"}'></textarea>
+            </div>
+            <div class="form-group">
+                <label>Expected Output Pattern</label>
+                <textarea id="testExpected" placeholder="Keywords or patterns to check for..."></textarea>
+            </div>
+            <button onclick="addTestCase()">Add Test Case</button>
+        </div>
+    </div>
+
+    <!-- Deploy Modal -->
+    <div class="modal" id="deployModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Deploy to Production</h2>
+                <button class="modal-close" onclick="closeModal('deploy')">×</button>
+            </div>
+            <div class="alert alert-warning">
+                <span>⚠️</span>
+                <div>
+                    <strong>Warning:</strong> This will deploy the current version to production.
+                    Make sure all tests pass before deploying.
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Rollout Strategy</label>
+                <select id="rolloutStrategy">
+                    <option value="100">Full deployment (100%)</option>
+                    <option value="50">A/B test (50% traffic)</option>
+                    <option value="20">Canary (20% traffic)</option>
+                    <option value="10">Progressive (10% traffic)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Deployment Notes</label>
+                <textarea id="deployNotes" placeholder="Any notes about this deployment..."></textarea>
+            </div>
+            <button class="btn-success" onclick="deployToProduction()">Deploy to Production</button>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        let state = {
+            prompts: JSON.parse(localStorage.getItem('prompts') || '[]'),
+            currentPromptId: null,
+            currentTab: 'editor'
+        };
+
+        // Initialize demo data if empty
+        if (state.prompts.length === 0) {
+            state.prompts = [
+                {
+                    id: '1',
+                    name: 'Sales Email Generator',
+                    description: 'Generate personalized sales emails',
+                    content: 'You are a sales email expert. Write a personalized email to {prospect_name} at {company} about {product}.\n\nTone: {tone}\nLength: {length} words\n\nMake it compelling and include a clear call-to-action.',
+                    versions: [
+                        {
+                            id: 'v1',
+                            content: 'You are a sales email expert. Write a personalized email to {prospect_name} at {company} about {product}.\n\nTone: {tone}\nLength: {length} words\n\nMake it compelling and include a clear call-to-action.',
+                            message: 'Initial version',
+                            author: 'John Doe',
+                            timestamp: Date.now() - 86400000,
+                            environment: 'prod'
+                        }
+                    ],
+                    testCases: [
+                        {
+                            id: 't1',
+                            name: 'Tech startup prospect',
+                            input: '{"prospect_name": "Sarah", "company": "TechCorp", "product": "AI automation", "tone": "professional", "length": "150"}',
+                            expected: 'professional tone, AI automation mention',
+                            status: 'pass'
+                        }
+                    ],
+                    metrics: {
+                        executions: 1247,
+                        avgLatency: 1.8,
+                        cost: 24.50,
+                        successRate: 98.5
+                    },
+                    created: Date.now() - 604800000,
+                    updated: Date.now() - 86400000,
+                    status: 'live'
+                },
+                {
+                    id: '2',
+                    name: 'Code Review Assistant',
+                    description: 'Review code for bugs and improvements',
+                    content: 'Review the following code for:\n- Bugs and errors\n- Performance issues\n- Security vulnerabilities\n- Best practices\n\nCode:\n{code}\n\nLanguage: {language}\n\nProvide specific, actionable feedback.',
+                    versions: [
+                        {
+                            id: 'v1',
+                            content: 'Review the following code for:\n- Bugs and errors\n- Performance issues\n- Security vulnerabilities\n- Best practices\n\nCode:\n{code}\n\nLanguage: {language}\n\nProvide specific, actionable feedback.',
+                            message: 'Initial version',
+                            author: 'Jane Smith',
+                            timestamp: Date.now() - 172800000,
+                            environment: 'dev'
+                        }
+                    ],
+                    testCases: [],
+                    metrics: {
+                        executions: 423,
+                        avgLatency: 2.3,
+                        cost: 12.80,
+                        successRate: 96.2
+                    },
+                    created: Date.now() - 259200000,
+                    updated: Date.now() - 172800000,
+                    status: 'testing'
+                }
+            ];
+            saveState();
+        }
+
+        // Initialize
+        function init() {
+            renderPromptList();
+            if (state.prompts.length > 0 && !state.currentPromptId) {
+                selectPrompt(state.prompts[0].id);
+            }
+        }
+
+        // Render prompt list
+        function renderPromptList() {
+            const list = document.getElementById('promptList');
+            list.innerHTML = state.prompts.map(p => `
+                <div class="prompt-item ${state.currentPromptId === p.id ? 'active' : ''}" onclick="selectPrompt('${p.id}')">
+                    <div class="prompt-item-header">
+                        <div class="prompt-item-title">${p.name}</div>
+                        <span class="status-indicator status-${p.status}">
+                            ${p.status === 'live' ? '●' : p.status === 'testing' ? '◐' : '○'} ${p.status}
+                        </span>
+                    </div>
+                    <div class="prompt-item-meta">
+                        <span>v${p.versions.length}</span>
+                        <span>${p.metrics.executions} calls</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Select prompt
+        function selectPrompt(id) {
+            state.currentPromptId = id;
+            renderPromptList();
+            renderPromptDetail();
+        }
+
+        // Render prompt detail
+        function renderPromptDetail() {
+            const prompt = state.prompts.find(p => p.id === state.currentPromptId);
+            if (!prompt) return;
+
+            document.getElementById('promptTitle').textContent = prompt.name;
+            
+            const content = `
+                <div class="tabs">
+                    <button class="tab ${state.currentTab === 'editor' ? 'active' : ''}" onclick="switchTab('editor')">Editor</button>
+                    <button class="tab ${state.currentTab === 'versions' ? 'active' : ''}" onclick="switchTab('versions')">Versions (${prompt.versions.length})</button>
+                    <button class="tab ${state.currentTab === 'tests' ? 'active' : ''}" onclick="switchTab('tests')">Tests (${prompt.testCases.length})</button>
+                    <button class="tab ${state.currentTab === 'analytics' ? 'active' : ''}" onclick="switchTab('analytics')">Analytics</button>
+                    <button class="tab ${state.currentTab === 'team' ? 'active' : ''}" onclick="switchTab('team')">Team</button>
+                </div>
+
+                <div class="tab-content ${state.currentTab === 'editor' ? 'active' : ''}" id="editorTab">
+                    ${renderEditorTab(prompt)}
+                </div>
+
+                <div class="tab-content ${state.currentTab === 'versions' ? 'active' : ''}" id="versionsTab">
+                    ${renderVersionsTab(prompt)}
+                </div>
+
+                <div class="tab-content ${state.currentTab === 'tests' ? 'active' : ''}" id="testsTab">
+                    ${renderTestsTab(prompt)}
+                </div>
+
+                <div class="tab-content ${state.currentTab === 'analytics' ? 'active' : ''}" id="analyticsTab">
+                    ${renderAnalyticsTab(prompt)}
+                </div>
+
+                <div class="tab-content ${state.currentTab === 'team' ? 'active' : ''}" id="teamTab">
+                    ${renderTeamTab(prompt)}
+                </div>
+            `;
+
+            document.getElementById('mainContent').innerHTML = content;
+        }
+
+        // Editor Tab
+        function renderEditorTab(prompt) {
+            return `
+                <div class="alert alert-info">
+                    <span>ℹ️</span>
+                    <div>
+                        <strong>Live Editor:</strong> Changes are auto-saved as drafts. 
+                        Click "Commit" to create a new version.
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Prompt Content</label>
+                    <textarea id="promptContent" onchange="updatePromptContent()">${prompt.content}</textarea>
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-bottom: 24px;">
+                    <button onclick="showModal('commit')">💾 Commit Changes</button>
+                    <button class="btn-secondary" onclick="testPrompt()">▶️ Test</button>
+                    <button class="btn-secondary" onclick="formatPrompt()">✨ Format</button>
+                    <button class="btn-secondary" onclick="optimizePrompt()">🎯 Optimize</button>
+                </div>
+
+                <div class="form-group">
+                    <label>Variables Detected</label>
+                    <div class="code-block">${extractVariables(prompt.content).join(', ') || 'No variables found'}</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Estimated Cost per Execution</label>
+                    <div style="font-size: 24px; font-weight: 600; color: var(--text-primary);">
+                        $${(prompt.content.length / 4 * 0.000003).toFixed(4)}
+                    </div>
+                    <div style="font-size: 13px; color: var(--text-tertiary); margin-top: 4px;">
+                        Based on ~${Math.ceil(prompt.content.length / 4)} tokens
+                    </div>
+                </div>
+            `;
+        }
+
+        // Versions Tab
+        function renderVersionsTab(prompt) {
+            return `
+                <div class="alert alert-success">
+                    <span>✓</span>
+                    <div>
+                        <strong>Version Control:</strong> All changes are tracked. 
+                        You can rollback to any previous version.
+                    </div>
+                </div>
+
+                <div class="version-list">
+                    ${prompt.versions.map((v, idx) => `
+                        <div class="version-item">
+                            <div class="version-header">
+                                <div>
+                                    <span class="version-id">Version ${prompt.versions.length - idx}</span>
+                                    ${v.environment === 'prod' ? '<span class="version-badge badge-prod">PRODUCTION</span>' : 
+                                      v.environment === 'staging' ? '<span class="version-badge badge-staging">STAGING</span>' : 
+                                      '<span class="version-badge badge-dev">DEVELOPMENT</span>'}
+                                </div>
+                                <div style="font-size: 12px; color: var(--text-tertiary);">
+                                    ${new Date(v.timestamp).toLocaleDateString()}
+                                </div>
+                            </div>
+                            <div class="version-meta">
+                                By ${v.author} • ${getTimeAgo(v.timestamp)}
+                            </div>
+                            <div class="version-message">${v.message}</div>
+                            <div class="version-actions">
+                                <button class="btn-small btn-secondary" onclick="viewDiff('${v.id}')">📊 View Diff</button>
+                                <button class="btn-small btn-secondary" onclick="rollbackVersion('${v.id}')">↩️ Rollback</button>
+                                ${v.environment !== 'prod' ? `<button class="btn-small btn-success" onclick="promoteVersion('${v.id}')">🚀 Promote</button>` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Tests Tab
+        function renderTestsTab(prompt) {
+            return `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <div>
+                        <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary);">Test Suite</h3>
+                        <p style="font-size: 13px; color: var(--text-tertiary);">
+                            ${prompt.testCases.length} test cases • 
+                            ${prompt.testCases.filter(t => t.status === 'pass').length} passing
+                        </p>
+                    </div>
+                    <button class="btn-small" onclick="showModal('testCase')">+ Add Test</button>
+                </div>
+
+                ${prompt.testCases.length === 0 ? `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🧪</div>
+                        <div class="empty-state-title">No test cases yet</div>
+                        <div class="empty-state-text">Add test cases to ensure prompt quality</div>
+                        <button onclick="showModal('testCase')">Add Your First Test</button>
+                    </div>
+                ` : `
+                    <button class="btn-secondary" style="margin-bottom: 16px;" onclick="runAllTests()">▶️ Run All Tests</button>
+                    
+                    ${prompt.testCases.map(test => `
+                        <div class="test-case">
+                            <div class="test-case-header">
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <div class="test-status test-${test.status}"></div>
+                                    <strong>${test.name}</strong>
+                                </div>
+                                <button class="btn-icon btn-secondary" onclick="deleteTest('${test.id}')">🗑️</button>
+                            </div>
+                            <div class="code-block">
+                                <strong>Input:</strong> ${test.input}<br>
+                                <strong>Expected:</strong> ${test.expected}
+                            </div>
+                        </div>
+                    `).join('')}
+                `}
+            `;
+        }
+
+        // Analytics Tab
+        function renderAnalyticsTab(prompt) {
+            return `
+                <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary); margin-bottom: 16px;">
+                    Performance Metrics
+                </h3>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Total Executions</div>
+                        <div class="metric-value">${prompt.metrics.executions.toLocaleString()}</div>
+                        <div class="metric-change metric-up">+12% this week</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Avg Latency</div>
+                        <div class="metric-value">${prompt.metrics.avgLatency}s</div>
+                        <div class="metric-change metric-up">-0.3s faster</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Total Cost</div>
+                        <div class="metric-value">$${prompt.metrics.cost}</div>
+                        <div class="metric-change metric-down">+$4.20 this week</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Success Rate</div>
+                        <div class="metric-value">${prompt.metrics.successRate}%</div>
+                        <div class="metric-change metric-up">+1.2% improvement</div>
+                    </div>
+                </div>
+
+                <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary); margin: 32px 0 16px;">
+                    Usage Over Time
+                </h3>
+                <div class="chart-container">
+                    📈 Chart visualization (Connect to analytics backend)
+                </div>
+
+                <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary); margin: 32px 0 16px;">
+                    Recent Errors
+                </h3>
+                <table>
+                    <tr>
+                        <th>Time</th>
+                        <th>Error</th>
+                        <th>Input</th>
+                    </tr>
+                    <tr>
+                        <td>${new Date(Date.now() - 3600000).toLocaleTimeString()}</td>
+                        <td>Token limit exceeded</td>
+                        <td>Input too long (15,000 chars)</td>
+                    </tr>
+                    <tr>
+                        <td>${new Date(Date.now() - 7200000).toLocaleTimeString()}</td>
+                        <td>Rate limit hit</td>
+                        <td>Too many requests</td>
+                    </tr>
+                </table>
+
+                <div style="margin-top: 32px;">
+                    <button class="btn-secondary">📥 Export Analytics</button>
+                    <button class="btn-secondary" style="margin-left: 8px;">🔔 Setup Alerts</button>
+                </div>
+            `;
+        }
+
+        // Team Tab
+        function renderTeamTab(prompt) {
+            return `
+                <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary); margin-bottom: 16px;">
+                    Team Activity
+                </h3>
+
+                <div class="activity-feed">
+                    <div class="activity-item">
+                        <div class="activity-icon">JD</div>
+                        <div class="activity-content">
+                            <div class="activity-text">
+                                <strong>John Doe</strong> committed version 3 to production
+                            </div>
+                            <div class="activity-time">2 hours ago</div>
+                        </div>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-icon">JS</div>
+                        <div class="activity-content">
+                            <div class="activity-text">
+                                <strong>Jane Smith</strong> added 2 test cases
+                            </div>
+                            <div class="activity-time">5 hours ago</div>
+                        </div>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-icon">MB</div>
+                        <div class="activity-content">
+                            <div class="activity-text">
+                                <strong>Mike Brown</strong> commented on version 2
+                            </div>
+                            <div class="activity-time">1 day ago</div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary); margin: 32px 0 16px;">
+                    Team Members
+                </h3>
+
+                <table>
+                    <tr>
+                        <th>Name</th>
+                        <th>Role</th>
+                        <th>Last Active</th>
+                        <th>Permissions</th>
+                    </tr>
+                    <tr>
+                        <td>John Doe</td>
+                        <td>Admin</td>
+                        <td>2 hours ago</td>
+                        <td><span class="status-indicator status-live">Full Access</span></td>
+                    </tr>
+                    <tr>
+                        <td>Jane Smith</td>
+                        <td>Editor</td>
+                        <td>5 hours ago</td>
+                        <td><span class="status-indicator status-testing">Edit & Test</span></td>
+                    </tr>
+                    <tr>
+                        <td>Mike Brown</td>
+                        <td>Viewer</td>
+                        <td>1 day ago</td>
+                        <td><span class="status-indicator status-draft">View Only</span></td>
+                    </tr>
+                </table>
+
+                <div style="margin-top: 24px;">
+                    <button>+ Invite Team Member</button>
+                </div>
+            `;
+        }
+
+        // Utility Functions
+        function extractVariables(content) {
+            const matches = content.match(/\{([^}]+)\}/g);
+            return matches ? [...new Set(matches)] : [];
+        }
+
+        function getTimeAgo(timestamp) {
+            const seconds = Math.floor((Date.now() - timestamp) / 1000);
+            if (seconds < 60) return 'just now';
+            if (seconds < 3600) return `${Math.floor(seconds / 60)} minutes ago`;
+            if (seconds < 86400) return `${Math.floor(seconds / 3600)} hours ago`;
+            return `${Math.floor(seconds / 86400)} days ago`;
+        }
+
+        function switchTab(tab) {
+            state.currentTab = tab;
+            renderPromptDetail();
+        }
+
+        // Modal Functions
+        function showModal(modalName) {
+            document.getElementById(modalName + 'Modal').classList.add('active');
+        }
+
+        function closeModal(modalName) {
+            document.getElementById(modalName + 'Modal').classList.remove('active');
+        }
+
+        // CRUD Operations
+        function createPrompt() {
+            const name = document.getElementById('newPromptName').value.trim();
+            const desc = document.getElementById('newPromptDesc').value.trim();
+            const content = document.getElementById('newPromptContent').value.trim();
+            const env = document.getElementById('newPromptEnv').value;
+
+            if (!name || !content) {
+                alert('Please fill in required fields');
+                return;
+            }
+
+            const newPrompt = {
+                id: Date.now().toString(),
+                name,
+                description: desc,
+                content,
+                versions: [{
+                    id: 'v1',
+                    content,
+                    message: 'Initial version',
+                    author: 'Current User',
+                    timestamp: Date.now(),
+                    environment: env
+                }],
+                testCases: [],
+                metrics: {
+                    executions: 0,
+                    avgLatency: 0,
+                    cost: 0,
+                    successRate: 0
+                },
+                created: Date.now(),
+                updated: Date.now(),
+                status: env === 'prod' ? 'live' : 'draft'
+            };
+
+            state.prompts.unshift(newPrompt);
+            saveState();
+            closeModal('createPrompt');
+            selectPrompt(newPrompt.id);
+            renderPromptList();
+
+            // Clear form
+            document.getElementById('newPromptName').value = '';
+            document.getElementById('newPromptDesc').value = '';
+            document.getElementById('newPromptContent').value = '';
+        }
+
+        function updatePromptContent() {
+            const prompt = state.prompts.find(p => p.id === state.currentPromptId);
+            if (!prompt) return;
+            
+            prompt.content = document.getElementById('promptContent').value;
+            prompt.updated = Date.now();
+            saveState();
+        }
+
+        function commitChanges() {
+            const message = document.getElementById('commitMessage').value.trim();
+            if (!message) {
+                alert('Please enter a commit message');
+                return;
+            }
+
+            const prompt = state.prompts.find(p => p.id === state.currentPromptId);
+            if (!prompt) return;
+
+            const newVersion = {
+                id: 'v' + (prompt.versions.length + 1),
+                content: prompt.content,
+                message,
+                author: 'Current User',
+                timestamp: Date.now(),
+                environment: 'dev'
+            };
+
+            prompt.versions.unshift(newVersion);
+            prompt.updated = Date.now();
+            saveState();
+            closeModal('commit');
+            renderPromptDetail();
+
+            document.getElementById('commitMessage').value = '';
+            alert('Changes committed successfully!');
+        }
+
+        function addTestCase() {
+            const name = document.getElementById('testName').value.trim();
+            const input = document.getElementById('testInput').value.trim();
+            const expected = document.getElementById('testExpected').value.trim();
+
+            if (!name) {
+                alert('Please enter a test name');
+                return;
+            }
+
+            const prompt = state.prompts.find(p => p.id === state.currentPromptId);
+            if (!prompt) return;
+
+            const newTest = {
+                id: 't' + Date.now(),
+                name,
+                input,
+                expected,
+                status: 'pending'
+            };
+
+            prompt.testCases.push(newTest);
+            saveState();
+            closeModal('testCase');
+            renderPromptDetail();
+
+            document.getElementById('testName').value = '';
+            document.getElementById('testInput').value = '';
+            document.getElementById('testExpected').value = '';
+        }
+
+        function deleteTest(testId) {
+            if (!confirm('Delete this test case?')) return;
+
+            const prompt = state.prompts.find(p => p.id === state.currentPromptId);
+            if (!prompt) return;
+
+            prompt.testCases = prompt.testCases.filter(t => t.id !== testId);
+            saveState();
+            renderPromptDetail();
+        }
+
+        function runAllTests() {
+            const prompt = state.prompts.find(p => p.id === state.currentPromptId);
+            if (!prompt) return;
+
+            prompt.testCases.forEach(test => {
+                test.status = Math.random() > 0.2 ? 'pass' : 'fail';
+            });
+
+            saveState();
+            renderPromptDetail();
+            alert('Tests completed!');
+        }
+
+        function deployToProduction() {
+            const notes = document.getElementById('deployNotes').value.trim();
+            const strategy = document.getElementById('rolloutStrategy').value;
+
+            const prompt = state.prompts.find(p => p.id === state.currentPromptId);
+            if (!prompt) return;
+
+            if (prompt.versions.length > 0) {
+                prompt.versions[0].environment = 'prod';
+                prompt.status = 'live';
+            }
+
+            saveState();
+            closeModal('deploy');
+            renderPromptDetail();
+            renderPromptList();
+
+            alert(`Deployed to production with ${strategy}% traffic!`);
+        }
+
+        function rollbackVersion(versionId) {
+            if (!confirm('Rollback to this version?')) return;
+
+            const prompt = state.prompts.find(p => p.id === state.currentPromptId);
+            if (!prompt) return;
+
+            const version = prompt.versions.find(v => v.id === versionId);
+            if (!version) return;
+
+            prompt.content = version.content;
+            prompt.updated = Date.now();
+            saveState();
+            renderPromptDetail();
+            alert('Rolled back successfully!');
+        }
+
+        function promoteVersion(versionId) {
+            showModal('deploy');
+        }
+
+        function viewDiff(versionId) {
+            alert('Diff viewer: Compare this version with previous/current');
+        }
+
+        function testPrompt() {
+            alert('Test runner: Execute prompt with sample inputs');
+        }
+
+        function formatPrompt() {
+            alert('Format: Auto-format prompt structure');
+        }
+
+        function optimizePrompt() {
+            alert('Optimize: AI-powered prompt improvement suggestions');
+        }
+
+        function filterPrompts() {
+            const search = document.getElementById('promptSearch').value.toLowerCase();
+            const items = document.querySelectorAll('.prompt-item');
+            
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = text.includes(search) ? 'block' : 'none';
+            });
+        }
+
+        function saveState() {
+            localStorage.setItem('prompts', JSON.stringify(state.prompts));
+        }
+
+        // Initialize app
+        init();
+    </script>
+</body>
+</html>
